@@ -27,6 +27,8 @@ No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra 
 
 - R13 — Pista procedural (M19, pós-MVP). Combinar barreiras, novos objetos de praia, buracos reais e variações de relevo. Gerar percursos variados com largada segura, perigos visíveis com antecedência e espaço para pousar e saltar novamente. Manter o pulo como única ação e garantir um caminho possível em toda sequência.
 
+- R14 — Proporções para celular (M20, pós-MVP). Ampliar Eddy e os obstáculos em relação à tela, com prioridade para celulares na horizontal. Tornar a silhueta, os apoios dos pés e os limites dos perigos fáceis de reconhecer durante a corrida. Adaptar o enquadramento à área visível, preservando as proporções da arte, a leitura antecipada da pista, a precisão das colisões e o acesso aos controles.
+
 ## Decisões reversíveis e custo
 
 Assumimos vista lateral, partida e reinício pelo mesmo comando de salto, atalho Espaço, velocidade constante e distância como pontuação. A Praia do Ariramba, a posição dos controles e as barreiras seguem a imagem. Os 642 m são ilustrativos. Buracos e troncos ficam fora do MVP. Em retrato, orientar o jogador a girar o celular.

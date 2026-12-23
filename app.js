@@ -16,7 +16,7 @@ let flightTime = jumpDuration;
 let fall = null;
 const fallDuration = 480;
 let jumpStart = null;
-let extra = 0;
+let view = { left: 0, right: width };
 let distance = 0;
 let lastFrame = null;
 let ambientTime = 0;
@@ -46,7 +46,7 @@ sheet.src = 'spritesheets/personagem_eddy.jpeg';
 function drawEddy() {
   if (lastFrame === null || !eddy.width) return;
   const progress = jumpStart === null ? null : (lastFrame - jumpStart) / flightTime;
-  const startX = -extra - 52;
+  const startX = view.left - 56;
   const x = entering ? startX + (playerX - startX) * progress : playerX;
   const world = distance + x;
   const floor = track.floorAt(world);
@@ -57,8 +57,8 @@ function drawEddy() {
     const p = fall.elapsed / fallDuration;
     const center = fall.gap.x + fall.gap.width / 2 - distance;
     ctx.beginPath();
-    ctx.rect(-extra, 0, width + 2*extra, floor);
-    ctx.rect(fall.gap.x - distance, floor, fall.gap.width, height - floor);
+    ctx.rect(view.left, 0, view.right - view.left, floor);
+    ctx.rect(fall.gap.x - distance, floor, fall.gap.width, view.bottom - floor);
     ctx.clip();
     ctx.translate(x + (center - x) * Math.min(1, p*2), floor + 290*p*p);
     ctx.rotate(.8*p);
@@ -105,12 +105,31 @@ function drawDistance() {
   ctx.restore();
 }
 
+function updateTrack() {
+  // A geração sempre cobre a pista lógica, mesmo com a câmera aproximada.
+  track.update(distance + Math.min(0, view.left), distance + Math.max(width, view.right));
+}
+
 function draw() {
-  if (!entering) track.update(distance - extra, distance + width + extra);
-  drawAriramba(ctx, -extra, width + extra, track, distance, ambientTime);
-  drawObstacles(ctx, track, distance, -extra, width + extra);
+  const { left, right, zoom, floor, extra, top } = view;
+  if (!zoom) return;
+  if (!entering) updateTrack();
+  ctx.save();
+  // Reservar a diferença de altura do patamar para os pés da placa.
+  ctx.translate(0, floor - 600 - (zoom - 1) * beachTrack.maxRise);
+  drawAriramba(ctx, -extra, width + extra, distance, ambientTime);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(-extra - left * zoom, floor - 600 * zoom);
+  ctx.scale(zoom, zoom);
+  drawTrack(ctx, left, right, distance, track, view.bottom);
+  drawObstacles(ctx, track, distance, left, right);
   drawEddy();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(0, top);
   drawDistance();
+  ctx.restore();
 }
 
 const portrait = window.matchMedia('(orientation: portrait)');
@@ -142,7 +161,7 @@ function run(now) {
     if (lastFrame >= landing) {
       entering = false;
       land(distance);
-      track.update(-extra, width + extra);
+      updateTrack();
     }
   }
   // Verificar entre quadros e no pouso exato, mesmo junto à borda de um vão.
@@ -153,7 +172,7 @@ function run(now) {
     lastFrame = next;
     const world = distance + playerX;
     if (world + 300 >= track.pieces[track.pieces.length - 1].x) {
-      track.update(distance - extra, distance + width + extra);
+      updateTrack();
     }
     if (lastFrame === landing) land(distance);
     const gap = jumpStart === null && track.gapAt(world);
@@ -220,14 +239,39 @@ jumpButton.addEventListener('click', event => {
   if (event.detail === 0) jump();
 });
 
+function framing(w, h) {
+  // Converter os espaços reservados pelo navegador de pixels CSS para o jogo.
+  const unit = height / h;
+  const style = getComputedStyle(canvas);
+  const inset = edge => (parseFloat(style.getPropertyValue('--safe-' + edge)) || 0) * unit;
+  const start = inset('left'), end = w * unit - inset('right'), top = inset('top');
+  const extra = (w * unit - width) / 2;
+  // Ignorar o deslocamento de :active ao reiniciar pelo botão pressionado.
+  const buttonTop = h - parseFloat(getComputedStyle(jumpButton).bottom) - jumpButton.getBoundingClientRect().height;
+  const floor = Math.max(420, Math.min(600, (buttonTop - 20) * unit));
+
+  // Transição contínua de 1,50× em celulares para 1,35× em telas grandes.
+  const target = 1.35 + .15 * Math.max(0, Math.min(1, (720 - h) / 300));
+  // Patamar mais alto + salto + altura do corpo, com folga acima do cabelo.
+  const verticalLimit = (floor - top - height * .04) / (beachTrack.maxRise + beachTrack.jumpHeight + 148);
+  // Do fim do maior vão até a abertura da janela de salto da M19.
+  const ahead = speed * 1.5 + beachTrack.maxGap / 2 + beachTrack.earliestJump;
+  const zoom = Math.min(target, verticalLimit, (end - start) / (ahead + 100));
+  const anchor = Math.min(start + (end - start) * .22, end - ahead * zoom);
+  return { extra, zoom, floor, top, bottom: 600 + (height - floor) / zoom,
+    left: playerX - anchor / zoom,
+    right: playerX + (w * unit - anchor) / zoom };
+}
+
 function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h || portrait.matches) return;
   const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(canvas.clientWidth * ratio);
-  canvas.height = Math.round(canvas.clientHeight * ratio);
-  const scale = Math.min(canvas.width / width, canvas.height / height);
-  if (!scale) return;
-  extra = (canvas.width / scale - width) / 2;
-  ctx.setTransform(scale, 0, 0, scale, extra * scale, (canvas.height - height * scale) / 2);
+  canvas.width = Math.round(w * ratio);
+  canvas.height = Math.round(h * ratio);
+  view = framing(w, h);
+  const scale = canvas.height / height;
+  ctx.setTransform(scale, 0, 0, scale, view.extra * scale, 0);
   draw();
 }
 

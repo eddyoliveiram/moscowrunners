@@ -1,5 +1,5 @@
 // Arte procedural da orla. As camadas detalhadas são pintadas uma vez.
-const drawAriramba = (() => {
+const { drawAriramba, drawTrack } = (() => {
   const span = 3200;
   const { sin, cos, PI } = Math;
   const tau = 2 * PI;
@@ -179,8 +179,8 @@ const drawAriramba = (() => {
     }
   }
 
-  const platform=layer(1280,180,c=>{
-    sand(c,0,180,1280);
+  const platform=layer(1280,240,c=>{
+    sand(c,0,240,1280);
     for(let i=0;i<48;i++){
       const x=random()*1280,y=33+random()*140,r=random()*6+2;
       oval(c,'#b37a4d',x,y,r,r*.42);
@@ -188,9 +188,9 @@ const drawAriramba = (() => {
     }
   });
 
-  const strand=layer(span,210,c=>{
+  const strand=layer(span,240,c=>{
     c.translate(0,-390);
-    sand(c,390,210,span);
+    sand(c,390,240,span);
   });
   const decorations=layer(span,400,c=>{
     c.translate(0,-200);
@@ -298,15 +298,15 @@ const drawAriramba = (() => {
     }
   }
 
-  function pit(c,x,y,w) {
+  function pit(c,x,y,w,bottom) {
     c.save();
     c.translate(x,y);
     c.fillStyle=gradient(c,0,105,'#84452a','#422631','#171420');
-    c.fillRect(-1,0,w+2,180);
+    c.fillRect(-1,0,w+2,bottom-y+1);
     for(let i=0;i<2;i++){
       c.save();
       if(i){ c.translate(w,0); c.scale(-1,1); }
-      shape(c,'#693923',0,0,20,1,15,24,29,52,18,79,26,180,0,180);
+      shape(c,'#693923',0,0,20,1,15,24,29,52,18,79,26,250,0,250);
       shape(c,'#b76834',0,0,12,0,9,18,21,47,9,58,13,80,0,100);
       shape(c,'#edab57',0,0,14,0,6,21,10,31,0,29);
       shape(c,'#ffe7a8',0,0,14,0,10,6,0,9);
@@ -316,7 +316,7 @@ const drawAriramba = (() => {
     c.restore();
   }
 
-  function drawTrack(c,left,right,distance,track){
+  function drawTrack(c,left,right,distance,track,bottom){
     function solid(a,b){
       if(b<=a) return;
       const rim=new Path2D();
@@ -324,11 +324,15 @@ const drawAriramba = (() => {
       for(let x=a+10;x<b;x+=10) rim.lineTo(x,track.floorAt(x+distance));
       rim.lineTo(b,track.floorAt(b+distance));
       const path=new Path2D(rim);
-      path.lineTo(b,721);
-      path.lineTo(a,721);
+      path.lineTo(b,bottom+1);
+      path.lineTo(a,bottom+1);
       c.save();
       c.clip(path);
       repeat(c,platform,a,b,distance,540);
+      if(bottom>779){
+        c.fillStyle='#dca56b';
+        c.fillRect(a,779,b-a,bottom-778);
+      }
       for(const [size,color] of [[37,'#b45c3055'],[24,'#fff3b7'],[10,'#603623']]){
         c.strokeStyle=color;
         c.lineWidth=size;
@@ -341,13 +345,13 @@ const drawAriramba = (() => {
       const x=p.x-distance;
       if(p.type!=='gap'||x+p.width<left||x>right) continue;
       solid(start,x);
-      pit(c,x,p.floor,p.width);
+      pit(c,x,p.floor,p.width,bottom);
       start=x+p.width;
     }
     solid(start,right);
   }
 
-  return function render(c,left,right,track,distance,time) {
+  function drawAriramba(c,left,right,distance,time) {
     const w=right-left, offset=distance*.22;
     c.fillStyle=gradient(c,0,337,'#429edc','#89d5f5','#fff8dc');
     c.fillRect(left,0,w,338);
@@ -381,13 +385,13 @@ const drawAriramba = (() => {
     for(let x=left-4;x<right+8;x+=4){
       c.lineTo(x,shore(x+offset)+sin(time*1.95+x*.02)*3);
     }
-    c.lineTo(right+8,600);
-    c.lineTo(left-4,600);
+    c.lineTo(right+8,630);
+    c.lineTo(left-4,630);
     c.clip();
     repeat(c,strand,left,right,offset,390);
     c.restore();
     surf(c,left,right,offset,time);
     repeat(c,decorations,left,right,offset,200);
-    drawTrack(c,left,right,distance,track);
-  };
+  }
+  return { drawAriramba, drawTrack };
 })();

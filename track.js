@@ -3,6 +3,7 @@ const beachTrack = (() => {
   const speed = 300, duration = 800, height = 160, radius = 48;
   const reach = speed * duration / 1000;
   const tolerance = 20; // Janela de pelo menos 133 ms para acionar o pulo.
+  const maxRise = 48, maxGap = 144;
 
   function lift(p) {
     return 4 * height * p * (1 - p);
@@ -66,10 +67,10 @@ const beachTrack = (() => {
       const sizes = {
         barrier: [52, 64], crate: [pick(51, 61), pick(62, 76)],
         log: [pick(80, 98), pick(28, 34)], rocks: [pick(70, 85), pick(43, 55)],
-        gap: [pick(110, 144), 0], ramp: [pick(310, 365), 0]
+        gap: [pick(110, maxGap), 0], ramp: [pick(310, 365), 0]
       };
       const [width, h] = sizes[type];
-      const endFloor = ramp ? (floor === 600 ? 600 - pick(34, 48) : 600) : floor;
+      const endFloor = ramp ? (floor === 600 ? 600 - pick(34, maxRise) : 600) : floor;
       const x = center - width / 2;
       const part = validated({ type, x, width, h, floor, endFloor, variant: pick(0, 3) }, prev);
       pieces.push(part);
@@ -136,5 +137,6 @@ const beachTrack = (() => {
     return [[0, .4*w, h*.56], [(mid-.22)*w, (mid+.22)*w, h], [.63*w, w, h*.67]];
   }
 
-  return { speed, duration, lift, create, validated, stones };
+  return { speed, duration, lift, create, validated, stones,
+    maxRise, maxGap, jumpHeight: height, earliestJump: reach / 2 + tolerance };
 })();
