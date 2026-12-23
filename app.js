@@ -75,7 +75,8 @@ function jumpLift() {
 }
 
 // Coordenadas do JPEG: centro do recorte, linha abaixo da sola, largura e altura.
-const idlePose = [199, 253, 104, 235];
+let entering = true;
+let firstBarrierX = width;
 const risingPose = [304, 762, 160, 230];
 const airbornePose = [513, 747, 164, 230];
 const landingPose = [713, 751, 160, 211];
@@ -100,7 +101,6 @@ sheet.src = 'spritesheets/personagem_eddy.jpeg';
 
 function currentPose() {
   if (gameOver) return fallenPose;
-  if (lastFrame === null) return idlePose;
   if (jumpStart === null) return runPoses[Math.floor(distance / 36) % runPoses.length];
   const progress = (lastFrame - jumpStart) / jumpDuration;
   if (progress < 0.25) return risingPose;
@@ -108,10 +108,13 @@ function currentPose() {
 }
 
 function drawEddy() {
+  if (lastFrame === null) return;
   const [center, bottom, w, h] = currentPose();
   const scale = 0.65;
+  const startX = -extra - risingPose[2] * scale / 2;
+  const x = entering ? startX + (playerX - startX) * (lastFrame - jumpStart) / jumpDuration : playerX;
   ctx.drawImage(eddy, center - w / 2, bottom - h, w, h,
-    playerX - w * scale / 2, groundY - (gameOver ? 0 : jumpLift()) - h * scale, w * scale, h * scale);
+    x - w * scale / 2, groundY - (gameOver ? 0 : jumpLift()) - h * scale, w * scale, h * scale);
 }
 
 const barrierSpacing = 540;
@@ -119,7 +122,7 @@ const barrierWidth = 52;
 const barrierHeight = 64;
 
 function hitsBarrier() {
-  const firstX = width - distance;
+  const firstX = firstBarrierX - distance;
   const index = Math.max(0, Math.ceil((playerX - radius - barrierWidth - firstX) / barrierSpacing));
   const x = firstX + index * barrierSpacing;
   const dx = Math.max(x - playerX, playerX - x - barrierWidth, 0);
@@ -128,7 +131,8 @@ function hitsBarrier() {
 }
 
 function drawBarriers() {
-  const firstX = width - distance;
+  if (entering) return;
+  const firstX = firstBarrierX - distance;
   const firstVisible = Math.max(0, Math.ceil((-extra - barrierWidth - firstX) / barrierSpacing));
   for (let x = firstX + firstVisible * barrierSpacing; x < width + extra; x += barrierSpacing) {
     const top = groundY - barrierHeight;
@@ -179,6 +183,15 @@ const portrait = window.matchMedia('(orientation: portrait)');
 let frameId;
 
 function run(now) {
+  if (entering) {
+    const landing = jumpStart + jumpDuration;
+    lastFrame = Math.max(lastFrame, Math.min(now, landing));
+    if (lastFrame >= landing) {
+      entering = false;
+      jumpStart = null;
+      firstBarrierX = width + extra;
+    }
+  }
   // Verificar também entre quadros para não atravessar barreiras em caso de atraso.
   while (lastFrame < now && !gameOver) {
     const next = Math.min(now, lastFrame + 5);
@@ -207,6 +220,7 @@ function jump() {
   if (portrait.matches) return;
   if (gameOver) {
     gameOver = false;
+    entering = true;
     distance = 0;
     lastFrame = null;
     jumpStart = null;

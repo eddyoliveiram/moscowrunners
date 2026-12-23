@@ -4,7 +4,7 @@ Título provisório. Jogo de plataforma 2D de corrida infinita para navegador. D
 
 ## Partida mínima
 
-Eddy espera na areia. O primeiro comando inicia a corrida e já faz Eddy pular. Ele avança sozinho. O jogador observa a próxima barreira e escolhe quando saltar para ir o mais longe possível. Ao bater, Eddy cai, a distância congela e aparece o resultado. Um novo comando inicia outra tentativa do zero.
+No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra pela esquerda com o primeiro salto. O primeiro comando inicia a partida. Eddy avança sozinho. O jogador observa a próxima barreira e escolhe quando saltar para ir o mais longe possível. Ao bater, Eddy cai, a distância congela e aparece o resultado. Um novo comando inicia outra tentativa do zero.
 
 ## Requisitos
 
@@ -16,6 +16,8 @@ Eddy espera na areia. O primeiro comando inicia a corrida e já faz Eddy pular. 
 - R06 — Navegador de computador e celular em formato panorâmico. Ocupar a área visível como um jogo de celular, sem rolagem, distorção ou controles cortados. Preservar a área jogável e adaptar as laterais decorativas às telas mais largas.
 - R07 — Eddy é o único personagem jogável. Seguir [a referência do personagem](spritesheets/personagem_eddy.jpeg) nas poses de espera, corrida, salto e queda. Preservar cabelo escuro, bigode, regata azul-marinho, bermuda verde, relógio e sandálias.
 - R08 — Uma pista na ilha de Mosqueiro, Belém do Pará. Seguir [a referência do cenário](spritesheets/mapa_referencia.jpeg) com praia ensolarada, areia no primeiro plano, água, barcos, vegetação e quiosques ao fundo. Manter o estilo ilustrado e a pista legível.
+
+- R09 — Entrada em cena (M16, pós-MVP). Ao iniciar ou reiniciar, o primeiro comando faz Eddy saltar de fora da borda esquerda visível até a posição normal de corrida. Usar as poses de salto e ignorar comandos adicionais durante o voo. Manter a pista parada e o placar em 0 m até o pouso. Ao tocar a areia, Eddy começa a correr automaticamente, sem outro comando.
 
 ## Decisões reversíveis e custo
 

@@ -28,4 +28,6 @@ Abrir index.html localmente no computador sem rede. Testar também no navegador 
 
 ## Pós-MVP
 
-Sem etapas previstas.
+| ID | Estado | Requisito | Depende de | Entrega | Teste de aceite | Evidência ou bloqueio |
+| --- | --- | --- | --- | --- | --- | --- |
+| M16 | Concluída | R09, R01, R02, R03, R05, R07 | M07, M13 | Entrada de Eddy com salto pela esquerda | Em 16:9 e 20:9, abrir com a pista vazia. Acionar o salto e conferir que Eddy cruza a borda esquerda em arco contínuo até a posição de corrida. Tocar no ar não altera o salto. A pista e o placar de 0 m só avançam após o pouso, sem novo comando. Colidir e reiniciar para conferir a mesma entrada. | Edge 1280×720 e 800×360 emulado. Entrada e reinício em 800 ms, toque aos 150 ms ignorado, 0 m até pousar e corrida automática. Primeira barreira superada, colisão na segunda. |
