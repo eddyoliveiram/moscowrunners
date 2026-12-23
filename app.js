@@ -3,6 +3,10 @@ const ctx = canvas.getContext('2d');
 const width = 1280;
 const height = 720;
 const groundY = 600;
+const speed = 300; // unidades lógicas por segundo
+let extra = 0;
+let distance = 0;
+let lastFrame = null;
 
 function drawBeach(left, right) {
   const sky = ctx.createLinearGradient(0, 0, 0, 420);
@@ -32,6 +36,16 @@ function drawBeach(left, right) {
   ctx.fillRect(left, groundY, right - left, height - groundY);
   ctx.fillStyle = '#dc9d59';
   ctx.fillRect(left, groundY, right - left, 5);
+
+  const spacing = 240;
+  const offset = distance % spacing;
+  for (let x = Math.floor(left / spacing) * spacing - offset; x < right; x += spacing) {
+    ctx.fillStyle = '#dc9d59';
+    ctx.fillRect(x, groundY + 26, 42, 5);
+    ctx.fillRect(x + 51, groundY + 26, 10, 5);
+    ctx.fillStyle = '#ffedbc';
+    ctx.fillRect(x + 120, groundY + 77, 65, 6);
+  }
 }
 
 // Marcador circular provisório para verificar a escala e o contato com o piso.
@@ -42,16 +56,33 @@ function drawMarker() {
   ctx.fill();
 }
 
+function draw() {
+  drawBeach(-extra, width + extra);
+  drawMarker();
+}
+
+function run(now) {
+  distance += speed * Math.max(0, now - lastFrame) / 1000;
+  lastFrame = now;
+  draw();
+  requestAnimationFrame(run);
+}
+
+canvas.addEventListener('click', () => {
+  if (lastFrame !== null) return;
+  lastFrame = performance.now();
+  requestAnimationFrame(run);
+});
+
 function resize() {
   const ratio = window.devicePixelRatio || 1;
   canvas.width = Math.round(canvas.clientWidth * ratio);
   canvas.height = Math.round(canvas.clientHeight * ratio);
   const scale = Math.min(canvas.width / width, canvas.height / height);
   if (!scale) return;
-  const extra = (canvas.width / scale - width) / 2;
+  extra = (canvas.width / scale - width) / 2;
   ctx.setTransform(scale, 0, 0, scale, extra * scale, (canvas.height - height * scale) / 2);
-  drawBeach(-extra, width + extra);
-  drawMarker();
+  draw();
 }
 
 window.addEventListener('resize', resize);
