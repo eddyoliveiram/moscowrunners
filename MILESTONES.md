@@ -1,0 +1,31 @@
+# Plano de entrega
+
+M00 concluída. [Especificação](SPEC.md) e referências conferidas. Usar formas provisórias até a integração da arte.
+
+## MVP até M15
+
+| ID | Estado | Requisito | Depende de | Entrega | Teste de aceite | Evidência ou bloqueio |
+| --- | --- | --- | --- | --- | --- | --- |
+| M01 | Pendente | R06 | — | Tela panorâmica e piso | Abrir index.html em 1280×720 e 844×390. Piso visível e círculo de teste sem deformação ou rolagem. | — |
+| M02 | Pendente | R01 | M01 | Corrida automática | Clicar para iniciar. Em 10 s, marcas do piso passam à esquerda e Eddy mantém a posição horizontal. | — |
+| M03 | Pendente | R02, R03 | M02 | Salto por clique | Primeiro clique inicia e salta. Clicar no ar não altera a trajetória. Segurar até pousar não repete o salto. | — |
+| M04 | Pendente | R04 | M03 | Barreiras recorrentes | Saltar cinco barreiras consecutivas com tempo no chão entre saltos. Conferir a entrada da sexta. | — |
+| M05 | Pendente | R04 | M04 | Fim por colisão | Passar acima da primeira barreira e atingir a segunda. A pista para apenas no impacto. | — |
+| M06 | Pendente | R05 | M05 | Distância e resultado | Conferir aumento em metros inteiros no topo e valor final imóvel por 3 s após bater. | — |
+| M07 | Pendente | R05 | M06 | Reinício | Após perder, clicar novamente. Verificar zero inicial, salto, pista livre e nova derrota sem recarregar. | — |
+| M08 | Pendente | R03 | M03 | Toque na tela | No celular, tocar na pista para saltar. Manter o dedo até pousar sem novo salto ou rolagem. | — |
+| M09 | Pendente | R03 | M08 | Botão PULAR | Tocar e clicar no botão inferior direito em tentativas separadas. Contar um comando por acionamento. | — |
+| M10 | Pendente | R03 | M03 | Teclado | Segurar Espaço até pousar. Confirmar um salto e novo salto apenas após soltar e pressionar novamente. | — |
+| M11 | Pendente | R06 | M01 | Rotação e ajuste da tela | Girar de paisagem para retrato e voltar. Aviso aparece e some. Conferir pista e controles completos em 16:9 e 20:9. | — |
+| M12 | Pendente | R07 | M02 | Eddy em espera e corrida | Comparar roupa e rosto com o JPEG. Observar três ciclos sem fundo branco ou pés afundando no piso. | — |
+| M13 | Pendente | R07 | M12, M05 | Poses de salto e queda | Conferir pose aérea, retorno à corrida ao pousar e queda ao colidir. | — |
+| M14 | Pendente | R08, R04 | M04 | Praia do Ariramba e barreiras de madeira | Comparar com a referência por duas repetições do cenário. Conferir continuidade, barreiras visíveis e ausência de elementos impressos duplicados. | — |
+| M15 | Pendente | R01, R02, R03, R04, R05, R06, R07, R08 | M07, M09, M10, M11, M13, M14 | Validação final | Executar o roteiro abaixo nos dois dispositivos e registrar navegadores, telas e resultados. | — |
+
+### Roteiro da M15
+
+Abrir index.html localmente no computador sem rede. Testar também no navegador de celular em paisagem com os mesmos arquivos. Em ambos, iniciar, superar três barreiras, bater, conferir a distância e reiniciar. Alternar toque na pista e botão no celular, clique e Espaço no computador. Confirmar que a interface não cobre Eddy ou a próxima barreira e que há um único personagem e um único placar.
+
+## Pós-MVP
+
+Sem etapas previstas.

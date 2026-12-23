@@ -1,0 +1,26 @@
+# Moscowrunners
+
+Título provisório. Jogo de plataforma 2D de corrida infinita para navegador. Dino do Chrome é referência para o ritmo de observar, saltar e aterrissar. A identidade visual vem das imagens do projeto.
+
+## Partida mínima
+
+Eddy espera na areia. O primeiro comando inicia a corrida e já faz Eddy pular. Ele avança sozinho. O jogador observa a próxima barreira e escolhe quando saltar para ir o mais longe possível. Ao bater, Eddy cai, a distância congela e aparece o resultado. Um novo comando inicia outra tentativa do zero.
+
+## Requisitos
+
+- R01 — Câmera lateral 2D. Eddy corre para a direita em posição horizontal estável enquanto a pista passa para a esquerda, sem linha de chegada.
+- R02 — Pular é a única ação. Um comando no chão produz um salto de altura fixa. Ignorar comandos no ar e impedir novos saltos por pressão contínua.
+- R03 — Aceitar clique ou toque em qualquer ponto do jogo, inclusive no botão PULAR no canto inferior direito. Espaço também aciona o pulo. Cada acionamento gera um único comando.
+- R04 — Repetir barreiras de madeira sobre piso contínuo. Dar tempo para aterrissar e saltar de novo. Contato com a barreira encerra a corrida. Passar por cima mantém a partida.
+- R05 — Mostrar metros inteiros no topo central e a distância final na derrota. Reiniciar com pista livre, distância zerada e velocidade inicial, sem recarregar.
+- R06 — Navegador de computador e celular em formato panorâmico. Ocupar a área visível como um jogo de celular, sem rolagem, distorção ou controles cortados. Preservar a área jogável e adaptar as laterais decorativas às telas mais largas.
+- R07 — Eddy é o único personagem jogável. Seguir [a referência do personagem](spritesheets/personagem_eddy.jpeg) nas poses de espera, corrida, salto e queda. Preservar cabelo escuro, bigode, regata azul-marinho, bermuda verde, relógio e sandálias.
+- R08 — Uma pista na ilha de Mosqueiro, Belém do Pará. Seguir [a referência do cenário](spritesheets/mapa_referencia.jpeg) com praia ensolarada, areia no primeiro plano, água, barcos, vegetação e quiosques ao fundo. Manter o estilo ilustrado e a pista legível.
+
+## Decisões reversíveis e custo
+
+Assumimos vista lateral, partida e reinício pelo mesmo comando de salto, atalho Espaço, velocidade constante e distância como pontuação. A Praia do Ariramba, a posição dos controles e as barreiras seguem a imagem. Os 642 m são ilustrativos. Buracos e troncos ficam fora do MVP. Em retrato, orientar o jogador a girar o celular.
+
+HTML, CSS e JavaScript puro com Canvas 2D e requestAnimationFrame atendem à animação e às colisões simples, com execução local por index.html sem servidor, pacotes ou build. Usar tempo decorrido e coordenadas lógicas de 16:9 para manter o salto consistente.
+
+O maior trabalho será preparar a arte. Os JPEGs são referências e devem permanecer intactos. Separar as poses de Eddy do fundo branco e alinhar os pés. Preparar cenário contínuo sem o Eddy, placar, botão ou obstáculos impressos na imagem. Reutilizar uma barreira e uma pista reduz o custo de manutenção.
