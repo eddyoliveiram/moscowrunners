@@ -11,45 +11,58 @@ let jumpStart = null;
 let extra = 0;
 let distance = 0;
 let lastFrame = null;
+const beach = new Image();
+beach.onload = draw;
+beach.src = 'spritesheets/mapa_referencia.jpeg';
+
+// Inversão alternada mantém as bordas vizinhas idênticas em cada emenda.
+function drawStrip(left, right, offset, tileWidth, y, h, sx, sy, sw, sh) {
+  for (let i = Math.floor((left + offset) / tileWidth); i * tileWidth - offset < right; i++) {
+    const x = i * tileWidth - offset;
+    ctx.save();
+    ctx.translate(i % 2 ? x + tileWidth : x, y);
+    if (i % 2) ctx.scale(-1, 1);
+    ctx.drawImage(beach, sx, sy, sw, sh, 0, 0, tileWidth, h);
+    ctx.restore();
+  }
+}
 
 function drawBeach(left, right) {
-  const sky = ctx.createLinearGradient(0, 0, 0, 420);
-  sky.addColorStop(0, '#53b7e8');
-  sky.addColorStop(1, '#fff6d8');
-  ctx.fillStyle = sky;
-  ctx.fillRect(left, 0, right - left, 420);
+  ctx.fillStyle = '#f5d69e';
+  ctx.fillRect(left, 0, right - left, height);
+  if (!beach.naturalWidth) return;
 
-  ctx.fillStyle = '#fff4bc';
-  ctx.beginPath();
-  ctx.arc(946, 156, 63, 0, Math.PI * 2);
-  ctx.fill();
+  // A faixa entre o placar e a cabeça do personagem contém só a paisagem.
+  drawStrip(left, right, distance * 0.25, 1536, 0, 540, 0, 64, 1344, 458);
+  drawStrip(left, right, distance, 420, 540, 180, 580, 695, 192, 60);
+  const shore = ctx.createLinearGradient(0, 486, 0, 594);
+  shore.addColorStop(0, '#ffebc000');
+  shore.addColorStop(0.5, '#ffebc0');
+  shore.addColorStop(1, '#ffebc000');
+  ctx.fillStyle = shore;
+  ctx.fillRect(left, 486, right - left, 108);
 
-  const water = ctx.createLinearGradient(0, 420, 0, 570);
-  water.addColorStop(0, '#289aaf');
-  water.addColorStop(1, '#a1e6cf');
-  ctx.fillStyle = water;
-  ctx.fillRect(left, 420, right - left, 150);
-  ctx.fillStyle = '#ffffff85';
-  for (let i = 0; i < 64; i++) {
-    ctx.fillRect(left + (i * 379) % (right - left), 428 + (i * 47) % 130, 12 + i % 39, 3);
-  }
+  ctx.fillStyle = '#80452348';
+  ctx.fillRect(left, groundY, right - left, 3);
+  ctx.fillStyle = '#ffffff70';
+  ctx.fillRect(left, groundY - 2, right - left, 2);
+}
 
-  ctx.fillStyle = '#ffedbc';
-  ctx.fillRect(left, 570, right - left, groundY - 570);
-  ctx.fillStyle = '#f6cd87';
-  ctx.fillRect(left, groundY, right - left, height - groundY);
-  ctx.fillStyle = '#dc9d59';
-  ctx.fillRect(left, groundY, right - left, 5);
-
-  const spacing = 240;
-  const offset = distance % spacing;
-  for (let x = Math.floor(left / spacing) * spacing - offset; x < right; x += spacing) {
-    ctx.fillStyle = '#dc9d59';
-    ctx.fillRect(x, groundY + 26, 42, 5);
-    ctx.fillRect(x + 51, groundY + 26, 10, 5);
-    ctx.fillStyle = '#ffedbc';
-    ctx.fillRect(x + 120, groundY + 77, 65, 6);
-  }
+function drawLocation() {
+  ctx.save();
+  ctx.translate(109 - extra, 659);
+  ctx.rotate(-0.06);
+  ctx.fillStyle = '#48271c';
+  ctx.fillRect(-86, -40, 172, 82);
+  ctx.fillStyle = '#88502d';
+  ctx.fillRect(-82, -36, 164, 72);
+  ctx.fillStyle = '#ffedbd';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 21px system-ui';
+  ctx.fillText('PRAIA DO', 0, -6);
+  ctx.font = '900 28px system-ui';
+  ctx.fillText('ARIRAMBA', 0, 25);
+  ctx.restore();
 }
 
 const playerX = 320;
@@ -63,6 +76,10 @@ function jumpLift() {
 
 // Coordenadas do JPEG: centro do recorte, linha abaixo da sola, largura e altura.
 const idlePose = [199, 253, 104, 235];
+const risingPose = [304, 762, 160, 230];
+const airbornePose = [513, 747, 164, 230];
+const landingPose = [713, 751, 160, 211];
+const fallenPose = [645, 1004, 238, 178];
 const runPoses = [
   [65, 503, 130, 224],
   [196, 503, 112, 224],
@@ -73,7 +90,7 @@ const eddy = document.createElement('canvas');
 const sheet = new Image();
 sheet.onload = () => {
   eddy.width = sheet.width;
-  eddy.height = 510;
+  eddy.height = sheet.height;
   const sprites = eddy.getContext('2d');
   sprites.filter = 'url(#eddy-key)';
   sprites.drawImage(sheet, 0, 0);
@@ -81,12 +98,20 @@ sheet.onload = () => {
 };
 sheet.src = 'spritesheets/personagem_eddy.jpeg';
 
+function currentPose() {
+  if (gameOver) return fallenPose;
+  if (lastFrame === null) return idlePose;
+  if (jumpStart === null) return runPoses[Math.floor(distance / 36) % runPoses.length];
+  const progress = (lastFrame - jumpStart) / jumpDuration;
+  if (progress < 0.25) return risingPose;
+  return progress < 0.7 ? airbornePose : landingPose;
+}
+
 function drawEddy() {
-  const frame = Math.floor(distance / 36) % runPoses.length;
-  const [center, bottom, w, h] = lastFrame === null ? idlePose : runPoses[frame];
+  const [center, bottom, w, h] = currentPose();
   const scale = 0.65;
   ctx.drawImage(eddy, center - w / 2, bottom - h, w, h,
-    playerX - w * scale / 2, groundY - jumpLift() - h * scale, w * scale, h * scale);
+    playerX - w * scale / 2, groundY - (gameOver ? 0 : jumpLift()) - h * scale, w * scale, h * scale);
 }
 
 const barrierSpacing = 540;
@@ -146,6 +171,7 @@ function draw() {
   drawBeach(-extra, width + extra);
   drawBarriers();
   drawEddy();
+  drawLocation();
   drawDistance();
 }
 
