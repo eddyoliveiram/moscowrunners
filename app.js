@@ -4,6 +4,7 @@ const width = 1280;
 const height = 720;
 const groundY = 600;
 const speed = 300; // unidades lógicas por segundo
+const unitsPerMeter = 50;
 const jumpDuration = 800; // milissegundos
 const jumpHeight = 160;
 let jumpStart = null;
@@ -51,7 +52,6 @@ function drawBeach(left, right) {
   }
 }
 
-// Marcador circular provisório para verificar a escala e o contato com o piso.
 const playerX = 320;
 const radius = 48;
 let gameOver = false;
@@ -61,11 +61,32 @@ function jumpLift() {
   return 4 * jumpHeight * progress * (1 - progress);
 }
 
-function drawMarker() {
-  ctx.fillStyle = '#de493c';
-  ctx.beginPath();
-  ctx.arc(playerX, groundY - radius - jumpLift(), radius, 0, Math.PI * 2);
-  ctx.fill();
+// Coordenadas do JPEG: centro do recorte, linha abaixo da sola, largura e altura.
+const idlePose = [199, 253, 104, 235];
+const runPoses = [
+  [65, 503, 130, 224],
+  [196, 503, 112, 224],
+  [448, 502, 130, 223],
+  [704, 503, 116, 224],
+];
+const eddy = document.createElement('canvas');
+const sheet = new Image();
+sheet.onload = () => {
+  eddy.width = sheet.width;
+  eddy.height = 510;
+  const sprites = eddy.getContext('2d');
+  sprites.filter = 'url(#eddy-key)';
+  sprites.drawImage(sheet, 0, 0);
+  draw();
+};
+sheet.src = 'spritesheets/personagem_eddy.jpeg';
+
+function drawEddy() {
+  const frame = Math.floor(distance / 36) % runPoses.length;
+  const [center, bottom, w, h] = lastFrame === null ? idlePose : runPoses[frame];
+  const scale = 0.65;
+  ctx.drawImage(eddy, center - w / 2, bottom - h, w, h,
+    playerX - w * scale / 2, groundY - jumpLift() - h * scale, w * scale, h * scale);
 }
 
 const barrierSpacing = 540;
@@ -104,11 +125,32 @@ function drawBarriers() {
   }
 }
 
+function drawDistance() {
+  const meters = Math.floor(distance / unitsPerMeter);
+  const label = gameOver ? `Fim de corrida · ${meters} m` : `${meters} m`;
+  ctx.save();
+  ctx.font = 'bold 40px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const panelWidth = Math.max(148, ctx.measureText(label).width + 56);
+  ctx.fillStyle = '#10334e';
+  ctx.beginPath();
+  ctx.roundRect((width - panelWidth) / 2, 24, panelWidth, 68, 22);
+  ctx.fill();
+  ctx.fillStyle = gameOver ? '#ffdc81' : '#ffffff';
+  ctx.fillText(label, width / 2, 58);
+  ctx.restore();
+}
+
 function draw() {
   drawBeach(-extra, width + extra);
   drawBarriers();
-  drawMarker();
+  drawEddy();
+  drawDistance();
 }
+
+const portrait = window.matchMedia('(orientation: portrait)');
+let frameId;
 
 function run(now) {
   // Verificar também entre quadros para não atravessar barreiras em caso de atraso.
@@ -120,15 +162,53 @@ function run(now) {
     gameOver = hitsBarrier();
   }
   draw();
-  if (!gameOver) requestAnimationFrame(run);
+  if (!gameOver) frameId = requestAnimationFrame(run);
 }
 
-canvas.addEventListener('pointerdown', event => {
-  if (gameOver || event.button !== 0 || !event.isPrimary || jumpStart !== null) return;
+portrait.addEventListener('change', () => {
+  if (lastFrame === null || gameOver) return;
+  if (portrait.matches) {
+    cancelAnimationFrame(frameId);
+    return;
+  }
+  const now = performance.now();
+  if (jumpStart !== null) jumpStart += now - lastFrame;
+  lastFrame = now;
+  frameId = requestAnimationFrame(run);
+});
+
+function jump() {
+  if (portrait.matches) return;
+  if (gameOver) {
+    gameOver = false;
+    distance = 0;
+    lastFrame = null;
+    jumpStart = null;
+    resize();
+  }
+  if (jumpStart !== null) return;
   jumpStart = lastFrame ?? performance.now();
   if (lastFrame !== null) return;
   lastFrame = jumpStart;
-  requestAnimationFrame(run);
+  frameId = requestAnimationFrame(run);
+}
+
+const jumpButton = document.querySelector('button');
+function handlePointer(event) {
+  if (event.button === 0 && event.isPrimary) jump();
+}
+
+canvas.addEventListener('pointerdown', handlePointer);
+window.addEventListener('keydown', event => {
+  if (event.code !== 'Space') return;
+  event.preventDefault();
+  if (!event.repeat) jump();
+});
+
+jumpButton.addEventListener('pointerdown', handlePointer);
+jumpButton.addEventListener('click', event => {
+  // Cliques de teclado ou tecnologia assistiva não geram pointerdown.
+  if (event.detail === 0) jump();
 });
 
 function resize() {
