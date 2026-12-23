@@ -11,7 +11,7 @@ No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra 
 - R01 — Câmera lateral 2D. Eddy corre para a direita em posição horizontal estável enquanto a pista passa para a esquerda, sem linha de chegada.
 - R02 — Pular é a única ação. Um comando no chão produz um salto de altura fixa. Ignorar comandos no ar e impedir novos saltos por pressão contínua.
 - R03 — Aceitar clique ou toque em qualquer ponto do jogo, inclusive no botão PULAR no canto inferior direito. Espaço também aciona o pulo. Cada acionamento gera um único comando.
-- R04 — Repetir barreiras de madeira sobre piso contínuo. Dar tempo para aterrissar e saltar de novo. Contato com a barreira encerra a corrida. Passar por cima mantém a partida.
+- R04 — No MVP, repetir barreiras de madeira sobre piso contínuo. A partir da M19, variar os perigos e o terreno conforme R13. Dar tempo para aterrissar e saltar de novo. Contato com um obstáculo ou queda em um buraco encerra a corrida. Passar por cima mantém a partida.
 - R05 — Mostrar metros inteiros no topo central e a distância final na derrota. Reiniciar com pista livre, distância zerada e velocidade inicial, sem recarregar.
 - R06 — Navegador de computador e celular em formato panorâmico. Ocupar a área visível como um jogo de celular, sem rolagem, distorção ou controles cortados. Preservar a área jogável e adaptar as laterais decorativas às telas mais largas.
 - R07 — Eddy é o único personagem jogável. Seguir [a referência do personagem](spritesheets/personagem_eddy.jpeg) nas poses de espera, corrida, salto e queda. Preservar cabelo escuro, bigode, regata azul-marinho, bermuda verde, relógio e sandálias.
@@ -20,6 +20,12 @@ No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra 
 - R09 — Entrada em cena (M16, pós-MVP). Ao iniciar ou reiniciar, o primeiro comando faz Eddy saltar de fora da borda esquerda visível até a posição normal de corrida. Usar as poses de salto e ignorar comandos adicionais durante o voo. Manter a pista parada e o placar em 0 m até o pouso. Ao tocar a areia, Eddy começa a correr automaticamente, sem outro comando.
 
 - R10 — Cenário animado da Praia do Ariramba (M17, pós-MVP). Recriar a paisagem com a maior fidelidade possível à composição, luz, cores, profundidade e riqueza de detalhes de R08. Usar a imagem apenas como guia visual. Desenhar a plataforma de areia e o fundo em camadas independentes, com divisão nítida. Animar elementos da paisagem mesmo com a pista parada antes da partida. A geração procedural é opcional.
+
+- R11 — Animação de Eddy (M18, pós-MVP). Tornar inequívoca a corrida para a direita, com passadas alternadas, apoio sincronizado com a areia e movimento coordenado do corpo. Ligar corrida, impulso, voo, pouso e retomada em movimento contínuo, inclusive na entrada. Preservar a identidade de R07, a resposta imediata ao comando e a física do jogo.
+
+- R12 — Placa da Praia do Ariramba (M19, pós-MVP). Integrar a placa à paisagem de fundo, visível e legível na largada. Ela acompanha a orla em paralaxe, atrás da pista e do personagem, sem colisão.
+
+- R13 — Pista procedural (M19, pós-MVP). Combinar barreiras, novos objetos de praia, buracos reais e variações de relevo. Gerar percursos variados com largada segura, perigos visíveis com antecedência e espaço para pousar e saltar novamente. Manter o pulo como única ação e garantir um caminho possível em toda sequência.
 
 ## Decisões reversíveis e custo
 

@@ -2,11 +2,19 @@ const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const width = 1280;
 const height = 720;
-const groundY = 600;
-const speed = 300; // unidades lógicas por segundo
+const { speed, duration: jumpDuration } = beachTrack;
 const unitsPerMeter = 50;
-const jumpDuration = 800; // milissegundos
-const jumpHeight = 160;
+const playerX = 320;
+const fixedSeed = new URLSearchParams(location.search).get('seed');
+function newTrack() {
+  const seed = fixedSeed === null ? Math.floor(Math.random() * 4294967296) : Number(fixedSeed);
+  return beachTrack.create(seed);
+}
+let track = newTrack();
+let jumpFloor = 600;
+let flightTime = jumpDuration;
+let fall = null;
+const fallDuration = 480;
 let jumpStart = null;
 let extra = 0;
 let distance = 0;
@@ -14,53 +22,16 @@ let lastFrame = null;
 let ambientTime = 0;
 let previousTime = null;
 
-function shadow(x, size) {
-  ctx.fillStyle = '#66381755';
-  ctx.beginPath();
-  ctx.ellipse(x, groundY + 1, size, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawLocation() {
-  ctx.save();
-  ctx.translate(109 - extra, 659);
-  ctx.rotate(-0.06);
-  ctx.fillStyle = '#48271c';
-  ctx.fillRect(-86, -40, 172, 82);
-  ctx.fillStyle = '#88502d';
-  ctx.fillRect(-82, -36, 164, 72);
-  ctx.fillStyle = '#ffedbd';
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 21px system-ui';
-  ctx.fillText('PRAIA DO', 0, -6);
-  ctx.font = '900 28px system-ui';
-  ctx.fillText('ARIRAMBA', 0, 25);
-  ctx.restore();
-}
-
-const playerX = 320;
-const radius = 48;
+let entering = true;
 let gameOver = false;
 
-function jumpLift() {
-  const progress = jumpStart === null ? 0 : (lastFrame - jumpStart) / jumpDuration;
-  return 4 * jumpHeight * progress * (1 - progress);
+function feetY() {
+  if (jumpStart === null) return track.floorAt(distance + playerX);
+  return jumpFloor - beachTrack.lift((lastFrame - jumpStart) / jumpDuration);
 }
 
-// Coordenadas do JPEG: centro do recorte, linha abaixo da sola, largura e altura.
-let entering = true;
-let firstBarrierX = width;
-const risingPose = [304, 762, 160, 230];
-const airbornePose = [513, 747, 164, 230];
-const landingPose = [713, 751, 160, 211];
-const fallenPose = [645, 1004, 238, 178];
-const runPoses = [
-  [65, 503, 130, 224],
-  [196, 503, 112, 224],
-  [448, 502, 130, 223],
-  [704, 503, 116, 224],
-];
 const eddy = document.createElement('canvas');
+eddy.width = 0;
 const sheet = new Image();
 sheet.onload = () => {
   eddy.width = sheet.width;
@@ -72,61 +43,49 @@ sheet.onload = () => {
 };
 sheet.src = 'spritesheets/personagem_eddy.jpeg';
 
-function currentPose() {
-  if (gameOver) return fallenPose;
-  if (jumpStart === null) return runPoses[Math.floor(distance / 36) % runPoses.length];
-  const progress = (lastFrame - jumpStart) / jumpDuration;
-  if (progress < 0.25) return risingPose;
-  return progress < 0.7 ? airbornePose : landingPose;
-}
-
 function drawEddy() {
-  if (lastFrame === null) return;
-  const [center, bottom, w, h] = currentPose();
-  const scale = 0.65;
-  const startX = -extra - risingPose[2] * scale / 2;
-  const x = entering ? startX + (playerX - startX) * (lastFrame - jumpStart) / jumpDuration : playerX;
-  shadow(x, gameOver ? 72 : 39 - jumpLift() / 8);
-  ctx.drawImage(eddy, center - w / 2, bottom - h, w, h,
-    x - w * scale / 2, groundY - (gameOver ? 0 : jumpLift()) - h * scale, w * scale, h * scale);
-}
-
-const barrierSpacing = 540;
-const barrierWidth = 52;
-const barrierHeight = 64;
-
-function hitsBarrier() {
-  const firstX = firstBarrierX - distance;
-  const index = Math.max(0, Math.ceil((playerX - radius - barrierWidth - firstX) / barrierSpacing));
-  const x = firstX + index * barrierSpacing;
-  const dx = Math.max(x - playerX, playerX - x - barrierWidth, 0);
-  const dy = Math.max(radius + jumpLift() - barrierHeight, 0);
-  return dx * dx + dy * dy <= radius * radius;
-}
-
-function drawBarriers() {
-  if (entering) return;
-  const firstX = firstBarrierX - distance;
-  const firstVisible = Math.max(0, Math.ceil((-extra - barrierWidth - firstX) / barrierSpacing));
-  for (let x = firstX + firstVisible * barrierSpacing; x < width + extra; x += barrierSpacing) {
-    const top = groundY - barrierHeight;
-    shadow(x + barrierWidth / 2, 35);
-    ctx.fillStyle = '#63351e';
-    for (const post of [x + 5, x + barrierWidth - 15]) {
-      ctx.fillRect(post, top, 10, barrierHeight);
+  if (lastFrame === null || !eddy.width) return;
+  const progress = jumpStart === null ? null : (lastFrame - jumpStart) / flightTime;
+  const startX = -extra - 52;
+  const x = entering ? startX + (playerX - startX) * progress : playerX;
+  const world = distance + x;
+  const floor = track.floorAt(world);
+  const slope = Math.atan((track.floorAt(world+5) - track.floorAt(world-5)) / 10);
+  const pose = eddyMotion.pose(distance, progress);
+  ctx.save();
+  if (fall) {
+    const p = fall.elapsed / fallDuration;
+    const center = fall.gap.x + fall.gap.width / 2 - distance;
+    ctx.beginPath();
+    ctx.rect(-extra, 0, width + 2*extra, floor);
+    ctx.rect(fall.gap.x - distance, floor, fall.gap.width, height - floor);
+    ctx.clip();
+    ctx.translate(x + (center - x) * Math.min(1, p*2), floor + 290*p*p);
+    ctx.rotate(.8*p);
+    ctx.globalAlpha = 1 - p*p;
+    eddyMotion.draw(ctx, eddy, pose);
+  } else {
+    const y = gameOver ? floor : feetY();
+    if (!track.gapAt(world)) {
+      const size = gameOver ? 72 : 39 - (floor-y)/8 - (pose.height-46)*.5;
+      ctx.fillStyle = '#66381755';
+      ctx.beginPath();
+      ctx.ellipse(x, floor+1, size, 4, slope, 0, Math.PI*2);
+      ctx.fill();
     }
-    for (const y of [top, top + 25]) {
-      ctx.fillStyle = '#63351e';
-      ctx.fillRect(x, y, barrierWidth, 20);
-      ctx.fillStyle = '#bc642e';
-      ctx.fillRect(x + 2, y + 2, barrierWidth - 4, 15);
-      ctx.fillStyle = '#ffa955';
-      ctx.fillRect(x + 2, y + 2, barrierWidth - 4, 3);
-      ctx.fillStyle = '#48271c';
-      ctx.fillRect(x + 8, y + 8, 4, 4);
-      ctx.fillRect(x + barrierWidth - 12, y + 8, 4, 4);
+    ctx.translate(x,y);
+    if (gameOver) {
+      ctx.drawImage(eddy, 526, 826, 238, 178, -119*.65, -178*.65, 238*.65, 178*.65);
+    } else {
+      // Alinhar as solas à inclinação sem inclinar a cabeça junto com a pista.
+      const tilt = slope * Math.max(0, 1 - (floor-y)/40);
+      ctx.rotate(tilt);
+      pose.lean -= tilt;
+      pose.nod -= tilt;
+      eddyMotion.draw(ctx, eddy, pose);
     }
   }
+  ctx.restore();
 }
 
 function drawDistance() {
@@ -147,17 +106,29 @@ function drawDistance() {
 }
 
 function draw() {
-  drawAriramba(ctx, -extra, width + extra, groundY, distance, ambientTime);
-  drawBarriers();
+  if (!entering) track.update(distance - extra, distance + width + extra);
+  drawAriramba(ctx, -extra, width + extra, track, distance, ambientTime);
+  drawObstacles(ctx, track, distance, -extra, width + extra);
   drawEddy();
-  drawLocation();
   drawDistance();
 }
 
 const portrait = window.matchMedia('(orientation: portrait)');
 let frameId;
 
+function land(atDistance) {
+  eddyMotion.land(atDistance);
+  jumpStart = null;
+}
+
+function animating() {
+  return !gameOver || (fall && fall.elapsed < fallDuration);
+}
+
 function run(now) {
+  if (fall && previousTime !== null) {
+    fall.elapsed = Math.min(fallDuration, fall.elapsed + Math.max(0, now - previousTime));
+  }
   if (previousTime !== null) ambientTime += Math.max(0, now - previousTime) / 1000;
   previousTime = now;
   if (lastFrame === null) {
@@ -170,24 +141,31 @@ function run(now) {
     lastFrame = Math.max(lastFrame, Math.min(now, landing));
     if (lastFrame >= landing) {
       entering = false;
-      jumpStart = null;
-      firstBarrierX = width + extra;
+      land(distance);
+      track.update(-extra, width + extra);
     }
   }
-  // Verificar também entre quadros para não atravessar barreiras em caso de atraso.
+  // Verificar entre quadros e no pouso exato, mesmo junto à borda de um vão.
   while (lastFrame < now && !gameOver) {
-    const next = Math.min(now, lastFrame + 5);
+    const landing = jumpStart === null ? Infinity : jumpStart + flightTime;
+    const next = Math.min(now, lastFrame + 5, landing);
     distance += speed * (next - lastFrame) / 1000;
     lastFrame = next;
-    if (jumpStart !== null && lastFrame - jumpStart >= jumpDuration) jumpStart = null;
-    gameOver = hitsBarrier();
+    const world = distance + playerX;
+    if (world + 300 >= track.pieces[track.pieces.length - 1].x) {
+      track.update(distance - extra, distance + width + extra);
+    }
+    if (lastFrame === landing) land(distance);
+    const gap = jumpStart === null && track.gapAt(world);
+    if (gap) fall = { gap, elapsed: 0 };
+    gameOver = !!gap || track.hits(world, feetY());
   }
   draw();
-  if (!gameOver) frameId = requestAnimationFrame(run);
+  if (animating()) frameId = requestAnimationFrame(run);
 }
 
 portrait.addEventListener('change', () => {
-  if (gameOver) return;
+  if (!animating()) return;
   previousTime = null;
   if (portrait.matches) {
     cancelAnimationFrame(frameId);
@@ -203,6 +181,8 @@ function jump() {
   if (portrait.matches) return;
   if (gameOver) {
     gameOver = false;
+    fall = null;
+    track = newTrack();
     entering = true;
     distance = 0;
     lastFrame = null;
@@ -210,6 +190,10 @@ function jump() {
     resize();
   }
   if (jumpStart !== null) return;
+  const world = distance + playerX;
+  jumpFloor = track.floorAt(world);
+  flightTime = entering ? jumpDuration : track.flight(world);
+  eddyMotion.takeOff(distance, entering);
   jumpStart = lastFrame ?? performance.now();
   if (lastFrame !== null) return;
   lastFrame = jumpStart;

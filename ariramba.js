@@ -179,18 +179,10 @@ const drawAriramba = (() => {
     }
   }
 
-  const platform=layer(1280,120,c=>{
-    sand(c,0,120,1280);
-    c.fillStyle='#603623';
-    c.fillRect(0,0,1280,5);
-    c.fillStyle='#fff3b7';
-    c.fillRect(0,5,1280,7);
-    for(let x=0;x<1280;x+=4) {
-      c.fillStyle='#a65b314d';
-      c.fillRect(x,12,4,7+sin(x*tau/128)*3+random()*4);
-    }
+  const platform=layer(1280,180,c=>{
+    sand(c,0,180,1280);
     for(let i=0;i<48;i++){
-      const x=random()*1280,y=33+random()*80,r=random()*6+2;
+      const x=random()*1280,y=33+random()*140,r=random()*6+2;
       oval(c,'#b37a4d',x,y,r,r*.42);
       oval(c,'#ffe4a4',x-1,y-1,r*.8,r*.29);
     }
@@ -225,6 +217,34 @@ const drawAriramba = (() => {
       const y=shore(x)+45;
       if(y<552) palm(c,x,y,143+random()*55);
     }
+    // A placa pertence à mesma camada dos guarda-sóis e acompanha a orla.
+    c.save();
+    c.translate(669,535);
+    oval(c,'#86442b44',14,0,111,8);
+    for(const x of [-74,62]){
+      c.fillStyle='#522e21';
+      c.fillRect(x,-90,14,91);
+      c.fillStyle='#a75d34';
+      c.fillRect(x+3,-86,7,85);
+      oval(c,'#f6cc89',x+7,0,14,3);
+    }
+    c.rotate(-.035);
+    c.fillStyle='#4c281a';
+    c.fillRect(-98,-110,196,85);
+    for(const y of [-106,-68]){
+      c.fillStyle=y===-106?'#99552b':'#814223';
+      c.fillRect(-94,y,188,37);
+      c.fillStyle='#d38b4d';
+      c.fillRect(-94,y,188,3);
+      for(const x of [-87,87]) oval(c,'#42261d',x,y+18,2.5,2.5);
+    }
+    c.textAlign='center';
+    c.fillStyle='#fff3cb';
+    c.font='bold 22px system-ui';
+    c.fillText('PRAIA DO',0,-79);
+    c.font='900 28px system-ui';
+    c.fillText('ARIRAMBA',0,-40,159);
+    c.restore();
   });
 
   const boats=[[165,391,1.1,'#b84229'],[494,409,.82,'#157283'],[1460,388,1,'#23618c'],
@@ -278,7 +298,56 @@ const drawAriramba = (() => {
     }
   }
 
-  return function render(c,left,right,floor,distance,time) {
+  function pit(c,x,y,w) {
+    c.save();
+    c.translate(x,y);
+    c.fillStyle=gradient(c,0,105,'#84452a','#422631','#171420');
+    c.fillRect(-1,0,w+2,180);
+    for(let i=0;i<2;i++){
+      c.save();
+      if(i){ c.translate(w,0); c.scale(-1,1); }
+      shape(c,'#693923',0,0,20,1,15,24,29,52,18,79,26,180,0,180);
+      shape(c,'#b76834',0,0,12,0,9,18,21,47,9,58,13,80,0,100);
+      shape(c,'#edab57',0,0,14,0,6,21,10,31,0,29);
+      shape(c,'#ffe7a8',0,0,14,0,10,6,0,9);
+      for(let j=0;j<6;j++) oval(c,'#44282a',7+(j%3)*4,19+j*16,3,2);
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function drawTrack(c,left,right,distance,track){
+    function solid(a,b){
+      if(b<=a) return;
+      const rim=new Path2D();
+      rim.moveTo(a,track.floorAt(a+distance));
+      for(let x=a+10;x<b;x+=10) rim.lineTo(x,track.floorAt(x+distance));
+      rim.lineTo(b,track.floorAt(b+distance));
+      const path=new Path2D(rim);
+      path.lineTo(b,721);
+      path.lineTo(a,721);
+      c.save();
+      c.clip(path);
+      repeat(c,platform,a,b,distance,540);
+      for(const [size,color] of [[37,'#b45c3055'],[24,'#fff3b7'],[10,'#603623']]){
+        c.strokeStyle=color;
+        c.lineWidth=size;
+        c.stroke(rim);
+      }
+      c.restore();
+    }
+    let start=left;
+    for(const p of track.pieces){
+      const x=p.x-distance;
+      if(p.type!=='gap'||x+p.width<left||x>right) continue;
+      solid(start,x);
+      pit(c,x,p.floor,p.width);
+      start=x+p.width;
+    }
+    solid(start,right);
+  }
+
+  return function render(c,left,right,track,distance,time) {
     const w=right-left, offset=distance*.22;
     c.fillStyle=gradient(c,0,337,'#429edc','#89d5f5','#fff8dc');
     c.fillRect(left,0,w,338);
@@ -312,13 +381,13 @@ const drawAriramba = (() => {
     for(let x=left-4;x<right+8;x+=4){
       c.lineTo(x,shore(x+offset)+sin(time*1.95+x*.02)*3);
     }
-    c.lineTo(right+8,floor);
-    c.lineTo(left-4,floor);
+    c.lineTo(right+8,600);
+    c.lineTo(left-4,600);
     c.clip();
     repeat(c,strand,left,right,offset,390);
     c.restore();
     surf(c,left,right,offset,time);
     repeat(c,decorations,left,right,offset,200);
-    repeat(c,platform,left,right,distance,floor);
+    drawTrack(c,left,right,distance,track);
   };
 })();
