@@ -6,7 +6,7 @@ M00 concluída. [Especificação](SPEC.md) e referências conferidas. Usar forma
 
 | ID | Estado | Requisito | Depende de | Entrega | Teste de aceite | Evidência ou bloqueio |
 | --- | --- | --- | --- | --- | --- | --- |
-| M01 | Pendente | R06 | — | Tela panorâmica e piso | Abrir index.html em 1280×720 e 844×390. Piso visível e círculo de teste sem deformação ou rolagem. | — |
+| M01 | Concluída | R06 | — | Tela panorâmica e piso | Abrir index.html em 1280×720 e 844×390. Piso visível e círculo de teste sem deformação ou rolagem. | Edge local nas duas resoluções, com celular emulado. Sem rolagem, areia nos dois cantos inferiores e variação de até 1 px entre os diâmetros rasterizados. |
 | M02 | Pendente | R01 | M01 | Corrida automática | Clicar para iniciar. Em 10 s, marcas do piso passam à esquerda e Eddy mantém a posição horizontal. | — |
 | M03 | Pendente | R02, R03 | M02 | Salto por clique | Primeiro clique inicia e salta. Clicar no ar não altera a trajetória. Segurar até pousar não repete o salto. | — |
 | M04 | Pendente | R04 | M03 | Barreiras recorrentes | Saltar cinco barreiras consecutivas com tempo no chão entre saltos. Conferir a entrada da sexta. | — |
