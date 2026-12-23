@@ -9,9 +9,10 @@
       --safe-left: env(safe-area-inset-left, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
       --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
     html, body { height: 100%; margin: 0; overflow: hidden; background: #82d5ef; }
-    canvas, button {
+    canvas, button, input {
       touch-action: none;
       -webkit-touch-callout: none;
       user-select: none;
@@ -21,24 +22,52 @@
       width: 100%;
       height: 100%;
     }
+    button, input { cursor: pointer; accent-color: #ffda79; }
     button {
-      position: fixed;
-      right: calc(3vmin + var(--safe-right));
-      bottom: max(3vmin, calc(4px + env(safe-area-inset-bottom, 0px)));
-      min-height: 48px;
-      padding: .6em 1.3em;
-      border: 3px solid #10334e;
-      border-radius: 2em;
-      background: #ffdc81;
-      color: #10334e;
-      box-shadow: 0 4px #10334e;
-      font: 900 clamp(16px, 3.5vmin, 26px) system-ui, sans-serif;
-      cursor: pointer;
+      border: 0; padding: 0; background: transparent; color: white;
+      display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
     }
-    button:active { transform: translateY(3px); box-shadow: 0 1px #10334e; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #ffda79; outline-offset: 2px; }
+    #audio-toggle {
+      position: fixed; right: calc(var(--safe-right) + 2.5vmin);
+      top: calc(var(--safe-top) + max(2px, 8vmin - 22px));
+    }
+    #audio-toggle svg {
+      border-radius: 50%; background: #0b304de8; padding: 8px;
+      width: clamp(18px, 4vmin, 25px); height: auto;
+      box-shadow: inset 0 1px 0 #ffffff40, 0 2px 5px #00274825;
+    }
+    #audio-toggle:active svg, #audio-toggle:hover svg { background: #165074; }
+    #audio-toggle .muted, #audio-toggle.silent .waves { display: none; }
+    #audio-toggle.silent .muted { display: inline; }
+    dialog {
+      box-sizing: border-box; width: min(370px, 90vw); color: white;
+      max-height: calc(100dvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - 12px);
+      padding: 14px 24px 12px; background: linear-gradient(160deg,#154662,#082941);
+      border: 1px solid #a2ebff59; border-radius: 24px; box-shadow: 0 14px 60px #00192e66;
+      font: 600 16px system-ui,sans-serif;
+    }
+    dialog::backdrop { background: #03233d70; backdrop-filter: blur(3px); }
+    dialog header, dialog label { display: flex; align-items: center; min-height: 48px; gap: 12px; }
+    dialog header { justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid #ffffff26; }
+    dialog h2 { margin: 0; font-size: 22px; font-weight: 800; color: #ffdf8e; }
+    dialog button { margin-right: -10px; }
+    dialog button:hover { background: #ffffff1a; }
+    dialog label span { width: 65px; }
+    dialog input[type=range] { min-width: 0; height: 40px; margin: 0; flex: 1; }
+    dialog output { width: 45px; color: #bcecf1; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+    dialog label:last-child { cursor: pointer; justify-content: space-between; border-top: 1px solid #ffffff26; }
+    #mute { appearance: none; width: 46px; padding: 3px; margin: 0; border-radius: 18px; background: #50728a; }
+    #mute::before { content: ""; display: block; border-radius: 50%; width: 20px; height: 20px; background: #fff; }
+    #mute:checked { background: #ffda79; }
+    #mute:checked::before { margin-left: auto; background: #10334e; }
+    @media (max-height: 350px) {
+      dialog { padding-block: 6px; }
+      dialog header, dialog label { min-height: 44px; }
+    }
     .rotate { display: none; }
     @media (orientation: portrait) {
-      button { display: none; }
+      #audio-toggle, dialog[open] { display: none; }
       .rotate {
         position: fixed;
         inset: 0;
@@ -59,6 +88,9 @@
   <script src="ariramba.js" defer></script>
   <script src="obstacles.js" defer></script>
   <script src="eddy.js" defer></script>
+  <script src="audio/sons.js" defer></script>
+  <script src="sound.js" defer></script>
+  <script src="score.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -71,8 +103,26 @@
       <feComposite in2="SourceGraphic" operator="in"/>
     </filter>
   </svg>
-  <canvas aria-label="Pista de areia em Mosqueiro"></canvas>
-  <button type="button">PULAR</button>
+  <canvas tabindex="0" aria-label="Pista de areia em Mosqueiro. Toque, clique ou pressione Espaço para pular."></canvas>
+  <button id="audio-toggle" type="button" aria-label="Ajustes de áudio" aria-haspopup="dialog" aria-controls="audio-panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
+      <path class="waves" d="M16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+      <path class="muted" stroke="#ffda79" d="m16 9 6 6m0-6-6 6"/>
+    </svg>
+  </button>
+  <dialog id="audio-panel" aria-labelledby="audio-title">
+    <header>
+      <h2 id="audio-title">Áudio</h2>
+      <button type="button" aria-label="Fechar ajustes" id="close-audio">
+        <svg width="21" height="21" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg>
+      </button>
+    </header>
+    <label><span>Música</span><input id="music" type="range" min="0" max="100"><output for="music"></output></label>
+    <label><span>Passos</span><input id="steps" type="range" min="0" max="100"><output for="steps"></output></label>
+    <label><span>Efeitos</span><input id="effects" type="range" min="0" max="100"><output for="effects"></output></label>
+    <label>Silenciar tudo<input id="mute" type="checkbox" role="switch"></label>
+  </dialog>
   <div class="rotate" role="status">
     <svg viewBox="0 0 100 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
       <rect x="9" y="34" width="82" height="42" rx="8"/>

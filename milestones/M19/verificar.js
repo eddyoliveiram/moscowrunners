@@ -11,6 +11,7 @@ vm.runInNewContext(sources + '\n(' + verify + ')()', {
   console, URLSearchParams, location: { search: '?seed=1' },
   document: { querySelector: () => element, createElement: () => ({}) },
   window: { ...element, matchMedia: () => element },
+  sound: { state: noop, unlock: noop, cue: noop }, scoreboard: { update: noop },
   Image: class {}, Path2D: class {}, performance: { now: () => 0 },
   requestAnimationFrame: noop, cancelAnimationFrame: noop
 });

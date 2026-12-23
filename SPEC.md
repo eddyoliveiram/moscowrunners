@@ -10,7 +10,7 @@ No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra 
 
 - R01 — Câmera lateral 2D. Eddy corre para a direita em posição horizontal estável enquanto a pista passa para a esquerda, sem linha de chegada.
 - R02 — Pular é a única ação. Um comando no chão produz um salto de altura fixa. Ignorar comandos no ar e impedir novos saltos por pressão contínua.
-- R03 — Aceitar clique ou toque em qualquer ponto do jogo, inclusive no botão PULAR no canto inferior direito. Espaço também aciona o pulo. Cada acionamento gera um único comando.
+- R03 — Aceitar clique ou toque na área de jogo e a tecla Espaço. Cada acionamento gera um único comando. Até a M21, também há o botão PULAR. A partir da M22, remover esse botão e reservar as interações com os ajustes de áudio exclusivamente para a interface.
 - R04 — No MVP, repetir barreiras de madeira sobre piso contínuo. A partir da M19, variar os perigos e o terreno conforme R13. Dar tempo para aterrissar e saltar de novo. Contato com um obstáculo ou queda em um buraco encerra a corrida. Passar por cima mantém a partida.
 - R05 — Mostrar metros inteiros no topo central e a distância final na derrota. Reiniciar com pista livre, distância zerada e velocidade inicial, sem recarregar.
 - R06 — Navegador de computador e celular em formato panorâmico. Ocupar a área visível como um jogo de celular, sem rolagem, distorção ou controles cortados. Preservar a área jogável e adaptar as laterais decorativas às telas mais largas.
@@ -30,6 +30,14 @@ No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra 
 - R14 — Proporções para celular (M20, pós-MVP). Ampliar Eddy e os obstáculos em relação à tela, com prioridade para celulares na horizontal. Tornar a silhueta, os apoios dos pés e os limites dos perigos fáceis de reconhecer durante a corrida. Adaptar o enquadramento à área visível, preservando as proporções da arte, a leitura antecipada da pista, a precisão das colisões e o acesso aos controles.
 
 - R15 — Tela cheia no celular (M21, pós-MVP). Solicitar tela cheia por padrão no primeiro toque válido para iniciar a partida na horizontal, quando o navegador permitir. O mesmo gesto inicia a entrada de Eddy. Se o recurso estiver indisponível, for recusado ou o jogador sair da tela cheia, continuar na área visível do navegador, sem insistir ou interromper a partida. Preservar o comportamento no computador.
+
+- R16 — Interface minimalista (M22, pós-MVP). Durante a corrida, manter apenas o contador central de metros e um acesso discreto aos ajustes de áudio. Destacar os algarismos, preservar o contraste sobre a paisagem e manter a distância final legível na derrota.
+
+- R17 — Marcos de distância (M22, pós-MVP). Animar o contador a cada 100 m completos. Nos múltiplos de 1.000 m, exibir uma única comemoração mais expressiva. Manter a corrida e a contagem contínuas, sem encobrir perigos.
+
+- R18 — Áudio de jogo (M22, pós-MVP). Sincronizar passos suaves na areia com a corrida de Eddy. Criar música de ação original com a identidade da praia de Mosqueiro. Usar efeitos breves e agradáveis de pulo e impacto quando ajudarem a perceber a ação. Manter a execução offline.
+
+- R19 — Volume (M22, pós-MVP). Permitir ajustar e silenciar música, passos e efeitos de forma independente. Guardar as preferências localmente quando possível e manter o jogo utilizável sem áudio ou armazenamento.
 
 ## Decisões reversíveis e custo
 

@@ -88,23 +88,6 @@ function drawEddy() {
   ctx.restore();
 }
 
-function drawDistance() {
-  const meters = Math.floor(distance / unitsPerMeter);
-  const label = gameOver ? `Fim de corrida · ${meters} m` : `${meters} m`;
-  ctx.save();
-  ctx.font = 'bold 40px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const panelWidth = Math.max(148, ctx.measureText(label).width + 56);
-  ctx.fillStyle = '#10334e';
-  ctx.beginPath();
-  ctx.roundRect((width - panelWidth) / 2, 24, panelWidth, 68, 22);
-  ctx.fill();
-  ctx.fillStyle = gameOver ? '#ffdc81' : '#ffffff';
-  ctx.fillText(label, width / 2, 58);
-  ctx.restore();
-}
-
 function updateTrack() {
   // A geração sempre cobre a pista lógica, mesmo com a câmera aproximada.
   track.update(distance + Math.min(0, view.left), distance + Math.max(width, view.right));
@@ -128,12 +111,14 @@ function draw() {
   ctx.restore();
   ctx.save();
   ctx.translate(0, top);
-  drawDistance();
+  scoreboard.draw(ctx, Math.floor(distance / unitsPerMeter), ambientTime, gameOver);
   ctx.restore();
 }
 
 const portrait = window.matchMedia('(orientation: portrait)');
+const panel = document.querySelector('#audio-panel');
 let frameId;
+let paused = portrait.matches || document.hidden;
 
 function land(atDistance) {
   eddyMotion.land(atDistance);
@@ -145,6 +130,10 @@ function animating() {
 }
 
 function run(now) {
+  if (paused) return;
+  const before = distance;
+  const inAir = jumpStart !== null;
+  const ended = gameOver;
   if (fall && previousTime !== null) {
     fall.elapsed = Math.min(fallDuration, fall.elapsed + Math.max(0, now - previousTime));
   }
@@ -179,32 +168,59 @@ function run(now) {
     if (gap) fall = { gap, elapsed: 0 };
     gameOver = !!gap || track.hits(world, feetY());
   }
+  scoreboard.update(Math.floor(before / unitsPerMeter), Math.floor(distance / unitsPerMeter), ambientTime, gameOver);
+  if (gameOver && !ended) {
+    sound.state('end');
+    sound.cue(fall ? 'fall' : 'hit');
+  } else if (!gameOver && jumpStart === null) {
+    const cue = inAir ? 'land' : eddyMotion.contact(before, distance);
+    if (cue) sound.cue(cue);
+  }
   draw();
   if (animating()) frameId = requestAnimationFrame(run);
 }
 
-portrait.addEventListener('change', () => {
+function syncPause() {
+  const away = portrait.matches || document.hidden;
+  sound.state(away ? 'away' : panel.open ? 'settings' :
+    gameOver ? 'end' : lastFrame === null ? 'idle' : 'run');
+  const next = away || panel.open;
+  if (paused === next) return;
+  paused = next;
   fullscreenTouch = null;
-  if (!animating()) return;
   previousTime = null;
-  if (portrait.matches) {
+  if (paused) {
     cancelAnimationFrame(frameId);
-    return;
+  } else if (animating()) {
+    const now = performance.now();
+    if (jumpStart !== null) jumpStart += now - lastFrame;
+    if (lastFrame !== null) lastFrame = now;
+    frameId = requestAnimationFrame(run);
   }
-  const now = performance.now();
-  if (jumpStart !== null) jumpStart += now - lastFrame;
-  if (lastFrame !== null) lastFrame = now;
-  frameId = requestAnimationFrame(run);
+}
+
+portrait.addEventListener('change', syncPause);
+window.addEventListener('visibilitychange', syncPause);
+document.querySelector('#audio-toggle').addEventListener('click', () => {
+  sound.unlock();
+  panel.showModal();
+  syncPause();
+});
+document.querySelector('#close-audio').addEventListener('click', () => panel.close());
+panel.addEventListener('close', () => {
+  canvas.focus({ preventScroll: true });
+  syncPause();
 });
 
 function jump() {
-  if (portrait.matches) return;
+  if (paused) return;
   if (gameOver) {
     gameOver = false;
     fall = null;
     track = newTrack();
     entering = true;
     distance = 0;
+    scoreboard.update(0, 0, ambientTime, false);
     lastFrame = null;
     jumpStart = null;
     resize();
@@ -213,6 +229,9 @@ function jump() {
   const world = distance + playerX;
   jumpFloor = track.floorAt(world);
   flightTime = entering ? jumpDuration : track.flight(world);
+  sound.unlock();
+  if (entering) sound.state('run');
+  sound.cue('jump');
   eddyMotion.takeOff(distance, entering);
   jumpStart = lastFrame ?? performance.now();
   if (lastFrame !== null) return;
@@ -222,11 +241,10 @@ function jump() {
   frameId = requestAnimationFrame(run);
 }
 
-const jumpButton = document.querySelector('button');
 let fullscreenTouch = null;
 
 function handlePointer(event) {
-  if (event.button !== 0 || !event.isPrimary || portrait.matches) return;
+  if (event.button !== 0 || !event.isPrimary || paused) return;
   // Só a primeira entrada da página começa com lastFrame nulo.
   // No reinício, jump() zera e restaura o relógio no mesmo comando.
   if (lastFrame === null && event.pointerType === 'touch' && event.isTrusted) {
@@ -242,6 +260,7 @@ window.addEventListener('pointercancel', event => {
 // Em telas sensíveis ao toque, a ativação necessária ocorre ao soltar o dedo.
 // A entrada de Eddy já começou no pointerdown e não espera pelo navegador.
 window.addEventListener('pointerup', async event => {
+  if (event.pointerType === 'touch' && event.isPrimary && !paused && lastFrame !== null) sound.unlock();
   if (event.pointerId !== fullscreenTouch || !event.isTrusted) return;
   fullscreenTouch = null;
   const root = document.documentElement;
@@ -256,15 +275,9 @@ window.addEventListener('pointerup', async event => {
 
 canvas.addEventListener('pointerdown', handlePointer);
 window.addEventListener('keydown', event => {
-  if (event.code !== 'Space') return;
+  if (event.code !== 'Space' || paused || event.target.closest?.('button, input')) return;
   event.preventDefault();
   if (!event.repeat) jump();
-});
-
-jumpButton.addEventListener('pointerdown', handlePointer);
-jumpButton.addEventListener('click', event => {
-  // Cliques de teclado ou tecnologia assistiva não geram pointerdown.
-  if (event.detail === 0) jump();
 });
 
 function framing(w, h) {
@@ -274,9 +287,7 @@ function framing(w, h) {
   const inset = edge => (parseFloat(style.getPropertyValue('--safe-' + edge)) || 0) * unit;
   const start = inset('left'), end = w * unit - inset('right'), top = inset('top');
   const extra = (w * unit - width) / 2;
-  // Ignorar o deslocamento de :active ao reiniciar pelo botão pressionado.
-  const buttonTop = h - parseFloat(getComputedStyle(jumpButton).bottom) - jumpButton.getBoundingClientRect().height;
-  const floor = Math.max(420, Math.min(600, (buttonTop - 20) * unit));
+  const floor = Math.min(600, height - inset('bottom') - 72);
 
   // Transição contínua de 1,50× em celulares para 1,35× em telas grandes.
   const target = 1.35 + .15 * Math.max(0, Math.min(1, (720 - h) / 300));
@@ -309,4 +320,4 @@ window.addEventListener('fullscreenchange', () => {
   resize();
 });
 resize();
-if (!portrait.matches) frameId = requestAnimationFrame(run);
+if (!paused) frameId = requestAnimationFrame(run);

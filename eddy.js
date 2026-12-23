@@ -235,5 +235,11 @@ const eddyMotion = (() => {
     arm(c, near, skin, -10);
   }
 
-  return { takeOff, land, pose, draw };
+  function contact(before, distance) {
+    const index = Math.floor((distance - landedAt) / step);
+    if (index <= 0 || index === Math.floor((before - landedAt) / step)) return null;
+    return (index % 2 === 0) === nearStarts ? 'left' : 'right';
+  }
+
+  return { takeOff, land, pose, draw, contact };
 })();
