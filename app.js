@@ -184,6 +184,7 @@ function run(now) {
 }
 
 portrait.addEventListener('change', () => {
+  fullscreenTouch = null;
   if (!animating()) return;
   previousTime = null;
   if (portrait.matches) {
@@ -222,9 +223,36 @@ function jump() {
 }
 
 const jumpButton = document.querySelector('button');
+let fullscreenTouch = null;
+
 function handlePointer(event) {
-  if (event.button === 0 && event.isPrimary) jump();
+  if (event.button !== 0 || !event.isPrimary || portrait.matches) return;
+  // Só a primeira entrada da página começa com lastFrame nulo.
+  // No reinício, jump() zera e restaura o relógio no mesmo comando.
+  if (lastFrame === null && event.pointerType === 'touch' && event.isTrusted) {
+    fullscreenTouch = event.pointerId;
+  }
+  jump();
 }
+
+window.addEventListener('pointercancel', event => {
+  if (event.pointerId === fullscreenTouch) fullscreenTouch = null;
+});
+
+// Em telas sensíveis ao toque, a ativação necessária ocorre ao soltar o dedo.
+// A entrada de Eddy já começou no pointerdown e não espera pelo navegador.
+window.addEventListener('pointerup', async event => {
+  if (event.pointerId !== fullscreenTouch || !event.isTrusted) return;
+  fullscreenTouch = null;
+  const root = document.documentElement;
+  if (portrait.matches || document.fullscreenElement || !document.fullscreenEnabled ||
+      typeof root.requestFullscreen !== 'function') return;
+  try {
+    await root.requestFullscreen();
+  } catch {
+    // Se o navegador recusar, a partida continua na janela atual.
+  }
+});
 
 canvas.addEventListener('pointerdown', handlePointer);
 window.addEventListener('keydown', event => {
@@ -276,5 +304,9 @@ function resize() {
 }
 
 window.addEventListener('resize', resize);
+window.addEventListener('fullscreenchange', () => {
+  fullscreenTouch = null;
+  resize();
+});
 resize();
 if (!portrait.matches) frameId = requestAnimationFrame(run);

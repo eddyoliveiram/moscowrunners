@@ -29,6 +29,8 @@ No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra 
 
 - R14 — Proporções para celular (M20, pós-MVP). Ampliar Eddy e os obstáculos em relação à tela, com prioridade para celulares na horizontal. Tornar a silhueta, os apoios dos pés e os limites dos perigos fáceis de reconhecer durante a corrida. Adaptar o enquadramento à área visível, preservando as proporções da arte, a leitura antecipada da pista, a precisão das colisões e o acesso aos controles.
 
+- R15 — Tela cheia no celular (M21, pós-MVP). Solicitar tela cheia por padrão no primeiro toque válido para iniciar a partida na horizontal, quando o navegador permitir. O mesmo gesto inicia a entrada de Eddy. Se o recurso estiver indisponível, for recusado ou o jogador sair da tela cheia, continuar na área visível do navegador, sem insistir ou interromper a partida. Preservar o comportamento no computador.
+
 ## Decisões reversíveis e custo
 
 Assumimos vista lateral, partida e reinício pelo mesmo comando de salto, atalho Espaço, velocidade constante e distância como pontuação. A Praia do Ariramba, a posição dos controles e as barreiras seguem a imagem. Os 642 m são ilustrativos. Buracos e troncos ficam fora do MVP. Em retrato, orientar o jogador a girar o celular.
