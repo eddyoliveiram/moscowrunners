@@ -52,18 +52,34 @@ function drawBeach(left, right) {
 }
 
 // Marcador circular provisório para verificar a escala e o contato com o piso.
-function drawMarker() {
+const playerX = 320;
+const radius = 48;
+let gameOver = false;
+
+function jumpLift() {
   const progress = jumpStart === null ? 0 : (lastFrame - jumpStart) / jumpDuration;
-  const lift = 4 * jumpHeight * progress * (1 - progress);
+  return 4 * jumpHeight * progress * (1 - progress);
+}
+
+function drawMarker() {
   ctx.fillStyle = '#de493c';
   ctx.beginPath();
-  ctx.arc(320, groundY - 48 - lift, 48, 0, Math.PI * 2);
+  ctx.arc(playerX, groundY - radius - jumpLift(), radius, 0, Math.PI * 2);
   ctx.fill();
 }
 
 const barrierSpacing = 540;
 const barrierWidth = 52;
 const barrierHeight = 64;
+
+function hitsBarrier() {
+  const firstX = width - distance;
+  const index = Math.max(0, Math.ceil((playerX - radius - barrierWidth - firstX) / barrierSpacing));
+  const x = firstX + index * barrierSpacing;
+  const dx = Math.max(x - playerX, playerX - x - barrierWidth, 0);
+  const dy = Math.max(radius + jumpLift() - barrierHeight, 0);
+  return dx * dx + dy * dy <= radius * radius;
+}
 
 function drawBarriers() {
   const firstX = width - distance;
@@ -95,15 +111,20 @@ function draw() {
 }
 
 function run(now) {
-  distance += speed * Math.max(0, now - lastFrame) / 1000;
-  lastFrame = Math.max(lastFrame, now);
-  if (jumpStart !== null && lastFrame - jumpStart >= jumpDuration) jumpStart = null;
+  // Verificar também entre quadros para não atravessar barreiras em caso de atraso.
+  while (lastFrame < now && !gameOver) {
+    const next = Math.min(now, lastFrame + 5);
+    distance += speed * (next - lastFrame) / 1000;
+    lastFrame = next;
+    if (jumpStart !== null && lastFrame - jumpStart >= jumpDuration) jumpStart = null;
+    gameOver = hitsBarrier();
+  }
   draw();
-  requestAnimationFrame(run);
+  if (!gameOver) requestAnimationFrame(run);
 }
 
 canvas.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || !event.isPrimary || jumpStart !== null) return;
+  if (gameOver || event.button !== 0 || !event.isPrimary || jumpStart !== null) return;
   jumpStart = lastFrame ?? performance.now();
   if (lastFrame !== null) return;
   lastFrame = jumpStart;
