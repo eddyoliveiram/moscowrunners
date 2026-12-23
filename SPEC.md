@@ -19,6 +19,8 @@ No MVP, Eddy espera na areia. A partir da M16, ele aguarda fora da tela e entra 
 
 - R09 — Entrada em cena (M16, pós-MVP). Ao iniciar ou reiniciar, o primeiro comando faz Eddy saltar de fora da borda esquerda visível até a posição normal de corrida. Usar as poses de salto e ignorar comandos adicionais durante o voo. Manter a pista parada e o placar em 0 m até o pouso. Ao tocar a areia, Eddy começa a correr automaticamente, sem outro comando.
 
+- R10 — Cenário animado da Praia do Ariramba (M17, pós-MVP). Recriar a paisagem com a maior fidelidade possível à composição, luz, cores, profundidade e riqueza de detalhes de R08. Usar a imagem apenas como guia visual. Desenhar a plataforma de areia e o fundo em camadas independentes, com divisão nítida. Animar elementos da paisagem mesmo com a pista parada antes da partida. A geração procedural é opcional.
+
 ## Decisões reversíveis e custo
 
 Assumimos vista lateral, partida e reinício pelo mesmo comando de salto, atalho Espaço, velocidade constante e distância como pontuação. A Praia do Ariramba, a posição dos controles e as barreiras seguem a imagem. Os 642 m são ilustrativos. Buracos e troncos ficam fora do MVP. Em retrato, orientar o jogador a girar o celular.

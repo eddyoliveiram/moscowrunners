@@ -11,41 +11,14 @@ let jumpStart = null;
 let extra = 0;
 let distance = 0;
 let lastFrame = null;
-const beach = new Image();
-beach.onload = draw;
-beach.src = 'spritesheets/mapa_referencia.jpeg';
+let ambientTime = 0;
+let previousTime = null;
 
-// Inversão alternada mantém as bordas vizinhas idênticas em cada emenda.
-function drawStrip(left, right, offset, tileWidth, y, h, sx, sy, sw, sh) {
-  for (let i = Math.floor((left + offset) / tileWidth); i * tileWidth - offset < right; i++) {
-    const x = i * tileWidth - offset;
-    ctx.save();
-    ctx.translate(i % 2 ? x + tileWidth : x, y);
-    if (i % 2) ctx.scale(-1, 1);
-    ctx.drawImage(beach, sx, sy, sw, sh, 0, 0, tileWidth, h);
-    ctx.restore();
-  }
-}
-
-function drawBeach(left, right) {
-  ctx.fillStyle = '#f5d69e';
-  ctx.fillRect(left, 0, right - left, height);
-  if (!beach.naturalWidth) return;
-
-  // A faixa entre o placar e a cabeça do personagem contém só a paisagem.
-  drawStrip(left, right, distance * 0.25, 1536, 0, 540, 0, 64, 1344, 458);
-  drawStrip(left, right, distance, 420, 540, 180, 580, 695, 192, 60);
-  const shore = ctx.createLinearGradient(0, 486, 0, 594);
-  shore.addColorStop(0, '#ffebc000');
-  shore.addColorStop(0.5, '#ffebc0');
-  shore.addColorStop(1, '#ffebc000');
-  ctx.fillStyle = shore;
-  ctx.fillRect(left, 486, right - left, 108);
-
-  ctx.fillStyle = '#80452348';
-  ctx.fillRect(left, groundY, right - left, 3);
-  ctx.fillStyle = '#ffffff70';
-  ctx.fillRect(left, groundY - 2, right - left, 2);
+function shadow(x, size) {
+  ctx.fillStyle = '#66381755';
+  ctx.beginPath();
+  ctx.ellipse(x, groundY + 1, size, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawLocation() {
@@ -113,6 +86,7 @@ function drawEddy() {
   const scale = 0.65;
   const startX = -extra - risingPose[2] * scale / 2;
   const x = entering ? startX + (playerX - startX) * (lastFrame - jumpStart) / jumpDuration : playerX;
+  shadow(x, gameOver ? 72 : 39 - jumpLift() / 8);
   ctx.drawImage(eddy, center - w / 2, bottom - h, w, h,
     x - w * scale / 2, groundY - (gameOver ? 0 : jumpLift()) - h * scale, w * scale, h * scale);
 }
@@ -136,6 +110,7 @@ function drawBarriers() {
   const firstVisible = Math.max(0, Math.ceil((-extra - barrierWidth - firstX) / barrierSpacing));
   for (let x = firstX + firstVisible * barrierSpacing; x < width + extra; x += barrierSpacing) {
     const top = groundY - barrierHeight;
+    shadow(x + barrierWidth / 2, 35);
     ctx.fillStyle = '#63351e';
     for (const post of [x + 5, x + barrierWidth - 15]) {
       ctx.fillRect(post, top, 10, barrierHeight);
@@ -172,7 +147,7 @@ function drawDistance() {
 }
 
 function draw() {
-  drawBeach(-extra, width + extra);
+  drawAriramba(ctx, -extra, width + extra, groundY, distance, ambientTime);
   drawBarriers();
   drawEddy();
   drawLocation();
@@ -183,6 +158,13 @@ const portrait = window.matchMedia('(orientation: portrait)');
 let frameId;
 
 function run(now) {
+  if (previousTime !== null) ambientTime += Math.max(0, now - previousTime) / 1000;
+  previousTime = now;
+  if (lastFrame === null) {
+    draw();
+    frameId = requestAnimationFrame(run);
+    return;
+  }
   if (entering) {
     const landing = jumpStart + jumpDuration;
     lastFrame = Math.max(lastFrame, Math.min(now, landing));
@@ -205,14 +187,15 @@ function run(now) {
 }
 
 portrait.addEventListener('change', () => {
-  if (lastFrame === null || gameOver) return;
+  if (gameOver) return;
+  previousTime = null;
   if (portrait.matches) {
     cancelAnimationFrame(frameId);
     return;
   }
   const now = performance.now();
   if (jumpStart !== null) jumpStart += now - lastFrame;
-  lastFrame = now;
+  if (lastFrame !== null) lastFrame = now;
   frameId = requestAnimationFrame(run);
 });
 
@@ -230,6 +213,8 @@ function jump() {
   jumpStart = lastFrame ?? performance.now();
   if (lastFrame !== null) return;
   lastFrame = jumpStart;
+  cancelAnimationFrame(frameId);
+  previousTime = null;
   frameId = requestAnimationFrame(run);
 }
 
@@ -264,3 +249,4 @@ function resize() {
 
 window.addEventListener('resize', resize);
 resize();
+if (!portrait.matches) frameId = requestAnimationFrame(run);
