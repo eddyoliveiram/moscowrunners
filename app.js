@@ -61,8 +61,36 @@ function drawMarker() {
   ctx.fill();
 }
 
+const barrierSpacing = 540;
+const barrierWidth = 52;
+const barrierHeight = 64;
+
+function drawBarriers() {
+  const firstX = width - distance;
+  const firstVisible = Math.max(0, Math.ceil((-extra - barrierWidth - firstX) / barrierSpacing));
+  for (let x = firstX + firstVisible * barrierSpacing; x < width + extra; x += barrierSpacing) {
+    const top = groundY - barrierHeight;
+    ctx.fillStyle = '#63351e';
+    for (const post of [x + 5, x + barrierWidth - 15]) {
+      ctx.fillRect(post, top, 10, barrierHeight);
+    }
+    for (const y of [top, top + 25]) {
+      ctx.fillStyle = '#63351e';
+      ctx.fillRect(x, y, barrierWidth, 20);
+      ctx.fillStyle = '#bc642e';
+      ctx.fillRect(x + 2, y + 2, barrierWidth - 4, 15);
+      ctx.fillStyle = '#ffa955';
+      ctx.fillRect(x + 2, y + 2, barrierWidth - 4, 3);
+      ctx.fillStyle = '#48271c';
+      ctx.fillRect(x + 8, y + 8, 4, 4);
+      ctx.fillRect(x + barrierWidth - 12, y + 8, 4, 4);
+    }
+  }
+}
+
 function draw() {
   drawBeach(-extra, width + extra);
+  drawBarriers();
   drawMarker();
 }
 
