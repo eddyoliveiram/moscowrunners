@@ -4,6 +4,9 @@ const width = 1280;
 const height = 720;
 const groundY = 600;
 const speed = 300; // unidades lógicas por segundo
+const jumpDuration = 800; // milissegundos
+const jumpHeight = 160;
+let jumpStart = null;
 let extra = 0;
 let distance = 0;
 let lastFrame = null;
@@ -50,9 +53,11 @@ function drawBeach(left, right) {
 
 // Marcador circular provisório para verificar a escala e o contato com o piso.
 function drawMarker() {
+  const progress = jumpStart === null ? 0 : (lastFrame - jumpStart) / jumpDuration;
+  const lift = 4 * jumpHeight * progress * (1 - progress);
   ctx.fillStyle = '#de493c';
   ctx.beginPath();
-  ctx.arc(320, groundY - 48, 48, 0, Math.PI * 2);
+  ctx.arc(320, groundY - 48 - lift, 48, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -63,14 +68,17 @@ function draw() {
 
 function run(now) {
   distance += speed * Math.max(0, now - lastFrame) / 1000;
-  lastFrame = now;
+  lastFrame = Math.max(lastFrame, now);
+  if (jumpStart !== null && lastFrame - jumpStart >= jumpDuration) jumpStart = null;
   draw();
   requestAnimationFrame(run);
 }
 
-canvas.addEventListener('click', () => {
+canvas.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || !event.isPrimary || jumpStart !== null) return;
+  jumpStart = lastFrame ?? performance.now();
   if (lastFrame !== null) return;
-  lastFrame = performance.now();
+  lastFrame = jumpStart;
   requestAnimationFrame(run);
 });
 
